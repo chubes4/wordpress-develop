@@ -4690,10 +4690,13 @@ function get_theme_file_uri( $file = '' ) {
 
 	if ( empty( $file ) ) {
 		$url = get_stylesheet_directory_uri();
-	} elseif ( get_template_directory() !== $stylesheet_directory && file_exists( $stylesheet_directory . '/' . $file ) ) {
-		$url = get_stylesheet_directory_uri() . '/' . $file;
+	} elseif ( $stylesheet_directory && get_template_directory() !== $stylesheet_directory && file_exists( $stylesheet_directory . '/' . $file ) ) {
+		$url = get_stylesheet_directory_uri();
 	} else {
-		$url = get_template_directory_uri() . '/' . $file;
+		$url = get_template_directory_uri();
+	}
+	if ( $url && $file ) {
+		$url .= '/' . $file;
 	}
 
 	/**
@@ -4718,10 +4721,9 @@ function get_theme_file_uri( $file = '' ) {
 function get_parent_theme_file_uri( $file = '' ) {
 	$file = ltrim( $file, '/' );
 
-	if ( empty( $file ) ) {
-		$url = get_template_directory_uri();
-	} else {
-		$url = get_template_directory_uri() . '/' . $file;
+	$url = get_template_directory_uri();
+	if ( $url && $file ) {
+		$url .= '/' . $file;
 	}
 
 	/**
@@ -4754,10 +4756,10 @@ function get_theme_file_path( $file = '' ) {
 
 	if ( empty( $file ) ) {
 		$path = $stylesheet_directory;
-	} elseif ( $stylesheet_directory !== $template_directory && file_exists( $stylesheet_directory . '/' . $file ) ) {
+	} elseif ( $stylesheet_directory && $stylesheet_directory !== $template_directory && file_exists( $stylesheet_directory . '/' . $file ) ) {
 		$path = $stylesheet_directory . '/' . $file;
 	} else {
-		$path = $template_directory . '/' . $file;
+		$path = $template_directory ? $template_directory . '/' . $file : '';
 	}
 
 	/**
@@ -4782,10 +4784,9 @@ function get_theme_file_path( $file = '' ) {
 function get_parent_theme_file_path( $file = '' ) {
 	$file = ltrim( $file, '/' );
 
-	if ( empty( $file ) ) {
-		$path = get_template_directory();
-	} else {
-		$path = get_template_directory() . '/' . $file;
+	$path = get_template_directory();
+	if ( $path && ! empty( $file ) ) {
+		$path .= '/' . $file;
 	}
 
 	/**

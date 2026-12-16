@@ -19,6 +19,11 @@ if ( ! current_user_can( 'edit_theme_options' ) ) {
 	);
 }
 
+if ( ! wp_has_active_theme() ) {
+	wp_safe_redirect( admin_url( 'themes.php' ) );
+	exit;
+}
+
 /**
  * Maps old site editor urls to the new updated ones.
  *

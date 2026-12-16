@@ -17,6 +17,13 @@ if ( ! current_user_can( 'switch_themes' ) && ! current_user_can( 'edit_theme_op
 	);
 }
 
+if ( current_user_can( 'switch_themes' ) && isset( $_POST['action'] ) && 'deactivate' === $_POST['action'] ) {
+	check_admin_referer( 'deactivate-theme' );
+	switch_theme( '' );
+	wp_safe_redirect( admin_url( 'themes.php' ) );
+	exit;
+}
+
 if ( current_user_can( 'switch_themes' ) && isset( $_GET['action'] ) ) {
 	if ( 'activate' === $_GET['action'] ) {
 		check_admin_referer( 'switch-theme_' . $_GET['stylesheet'] );
@@ -214,7 +221,7 @@ get_current_screen()->set_help_sidebar(
 if ( current_user_can( 'switch_themes' ) ) {
 	$themes = wp_prepare_themes_for_js();
 } else {
-	$themes = wp_prepare_themes_for_js( array( wp_get_theme() ) );
+	$themes = wp_has_active_theme() ? wp_prepare_themes_for_js( array( wp_get_theme() ) ) : array();
 }
 
 $theme  = ! empty( $_REQUEST['theme'] ) ? sanitize_text_field( $_REQUEST['theme'] ) : '';
@@ -265,6 +272,15 @@ global $self, $parent_file, $submenu;
 		<a href="<?php echo esc_url( admin_url( 'theme-install.php' ) ); ?>" class="hide-if-no-js page-title-action"><?php echo esc_html__( 'Add Theme' ); ?></a>
 	<?php endif; ?>
 	<hr class="wp-header-end">
+	<?php if ( '' === get_option( 'template' ) && '' === get_option( 'stylesheet' ) ) : ?>
+		<?php wp_admin_notice( __( 'No theme active: this site is headless.' ), array( 'type' => 'info' ) ); ?>
+	<?php elseif ( current_user_can( 'switch_themes' ) ) : ?>
+		<form method="post" action="<?php echo esc_url( admin_url( 'themes.php' ) ); ?>">
+			<?php wp_nonce_field( 'deactivate-theme' ); ?>
+			<input type="hidden" name="action" value="deactivate" />
+			<?php submit_button( __( 'Deactivate theme' ), 'secondary', 'submit', false ); ?>
+		</form>
+	<?php endif; ?>
 	<form class="search-form search-themes"><p class="search-box"></p></form>
 
 <?php

@@ -340,7 +340,7 @@ function _get_block_template_file( $template_type, $slug ) {
 		get_stylesheet() => get_stylesheet_directory(),
 		get_template()   => get_template_directory(),
 	);
-	foreach ( $themes as $theme_slug => $theme_dir ) {
+	foreach ( array_filter( $themes ) as $theme_slug => $theme_dir ) {
 		$template_base_paths = get_block_theme_folders( $theme_slug );
 		$template_dir        = $theme_dir . '/' . $template_base_paths[ $template_type ];
 		$file_path           = $template_dir . '/' . $slug . '.html';
@@ -423,7 +423,7 @@ function _get_block_templates_files( $template_type, $query = array() ) {
 		$themes[ $template ] = get_template_directory();
 	}
 	$template_files = array();
-	foreach ( $themes as $theme_slug => $theme_dir ) {
+	foreach ( array_filter( $themes ) as $theme_slug => $theme_dir ) {
 		$template_base_paths  = get_block_theme_folders( $theme_slug );
 		$theme_template_files = _get_block_templates_paths( $theme_dir . '/' . $template_base_paths[ $template_type ] );
 		foreach ( $theme_template_files as $template_file ) {
@@ -1495,6 +1495,10 @@ function wp_is_theme_directory_ignored( $path ) {
  * @phpstan-return non-falsy-string|WP_Error
  */
 function wp_generate_block_templates_export_file() {
+	if ( ! get_stylesheet_directory() ) {
+		return new WP_Error( 'theme_no_active', __( 'No theme is active.' ) );
+	}
+
 	$wp_version = wp_get_wp_version();
 
 	if ( ! class_exists( 'ZipArchive' ) ) {

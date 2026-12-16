@@ -230,9 +230,11 @@ if ( ! is_multisite() ) {
 	$submenu['themes.php'][6] = array( __( 'Add Theme' ), 'install_themes', 'theme-install.php', '', 'hide-if-no-js' );
 }
 
-if ( wp_is_block_theme() ) {
+$has_active_theme = wp_has_active_theme();
+
+if ( $has_active_theme && wp_is_block_theme() ) {
 	$submenu['themes.php'][7] = array( _x( 'Editor', 'site editor menu item' ), 'edit_theme_options', 'site-editor.php' );
-} else {
+} elseif ( $has_active_theme ) {
 	$supports_stylebook = ( current_theme_supports( 'editor-styles' ) || wp_theme_has_theme_json() );
 
 	if ( $supports_stylebook ) {
@@ -249,20 +251,20 @@ $customize_url = add_query_arg( 'return', urlencode( remove_query_arg( wp_remova
 
 // Hide Customize link on block themes unless a plugin or theme
 // is using 'customize_register' to add a setting.
-if ( ! wp_is_block_theme() || has_action( 'customize_register' ) ) {
+if ( $has_active_theme && ( ! wp_is_block_theme() || has_action( 'customize_register' ) ) ) {
 	$submenu['themes.php'][8] = array( __( 'Customize' ), 'customize', esc_url( $customize_url ), '', 'hide-if-no-customize' );
 }
 
-if ( current_theme_supports( 'menus' ) || current_theme_supports( 'widgets' ) ) {
+if ( $has_active_theme && ( current_theme_supports( 'menus' ) || current_theme_supports( 'widgets' ) ) ) {
 	$submenu['themes.php'][11] = array( __( 'Menus' ), 'edit_theme_options', 'nav-menus.php' );
 }
 
-if ( current_theme_supports( 'custom-header' ) && current_user_can( 'customize' ) ) {
+if ( $has_active_theme && current_theme_supports( 'custom-header' ) && current_user_can( 'customize' ) ) {
 	$customize_header_url      = add_query_arg( array( 'autofocus' => array( 'control' => 'header_image' ) ), $customize_url );
 	$submenu['themes.php'][15] = array( _x( 'Header', 'custom image header' ), $appearance_capability, esc_url( $customize_header_url ), '', 'hide-if-no-customize' );
 }
 
-if ( current_theme_supports( 'custom-background' ) && current_user_can( 'customize' ) ) {
+if ( $has_active_theme && current_theme_supports( 'custom-background' ) && current_user_can( 'customize' ) ) {
 	$customize_background_url  = add_query_arg( array( 'autofocus' => array( 'control' => 'background_image' ) ), $customize_url );
 	$submenu['themes.php'][20] = array( _x( 'Background', 'custom background' ), $appearance_capability, esc_url( $customize_background_url ), '', 'hide-if-no-customize' );
 }
@@ -270,10 +272,11 @@ if ( current_theme_supports( 'custom-background' ) && current_user_can( 'customi
 unset( $customize_url, $appearance_capability );
 
 // Add 'Theme File Editor' to the bottom of the Appearance (non-block themes) or Tools (block themes) menu.
-if ( ! is_multisite() ) {
+if ( $has_active_theme && ! is_multisite() ) {
 	// Must use API on the admin_menu hook, direct modification is only possible on/before the _admin_menu hook.
 	add_action( 'admin_menu', '_add_themes_utility_last', 101 );
 }
+unset( $has_active_theme );
 /**
  * Adds the 'Theme File Editor' menu item to the bottom of the Appearance (non-block themes)
  * or Tools (block themes) menu.

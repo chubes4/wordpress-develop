@@ -1194,6 +1194,9 @@ function load_theme_textdomain( $domain, $path = false ) {
 
 	if ( ! $path ) {
 		$path = get_template_directory();
+		if ( ! $path ) {
+			return false;
+		}
 	}
 
 	$wp_textdomain_registry->set_custom_path( $domain, $path );
@@ -1556,9 +1559,10 @@ function _load_textdomain_just_in_time( $domain ) {
 	}
 
 	// Themes with their language directory outside of WP_LANG_DIR have a different file name.
-	$template_directory   = trailingslashit( get_template_directory() );
-	$stylesheet_directory = trailingslashit( get_stylesheet_directory() );
-	if ( str_starts_with( $path, $template_directory ) || str_starts_with( $path, $stylesheet_directory ) ) {
+	$template_directory   = get_template_directory();
+	$stylesheet_directory = get_stylesheet_directory();
+	if ( ( $template_directory && str_starts_with( $path, trailingslashit( $template_directory ) ) ) ||
+		( $stylesheet_directory && str_starts_with( $path, trailingslashit( $stylesheet_directory ) ) ) ) {
 		$mofile = "{$path}{$locale}.mo";
 	} else {
 		$mofile = "{$path}{$domain}-{$locale}.mo";

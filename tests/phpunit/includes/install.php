@@ -29,6 +29,11 @@ if ( ! defined( 'WP_DEFAULT_THEME' ) ) {
 	define( 'WP_DEFAULT_THEME', 'default' );
 }
 
+// Keep the standard test suite on its fixture theme. Headless tests opt in explicitly.
+if ( ! defined( 'WP_HEADLESS_BY_DEFAULT' ) ) {
+	define( 'WP_HEADLESS_BY_DEFAULT', false );
+}
+
 tests_reset__SERVER();
 
 $PHP_SELF            = '/index.php';

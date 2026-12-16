@@ -599,7 +599,8 @@ class WP_Site_Health {
 		$themes_inactive     = 0;
 
 		// This value is changed during processing to determine how many themes are considered a reasonable amount.
-		$allowed_theme_count = 1;
+		$headless            = '' === get_option( 'template' ) && '' === get_option( 'stylesheet' );
+		$allowed_theme_count = $headless ? 0 : 1;
 
 		$has_default_theme   = false;
 		$has_unused_themes   = false;
@@ -699,7 +700,13 @@ class WP_Site_Health {
 		if ( $has_unused_themes && ! is_multisite() ) {
 
 			// This is a child theme, so we want to be a bit more explicit in our messages.
-			if ( $active_theme->parent() ) {
+			if ( $headless ) {
+				if ( 0 === $themes_need_updates ) {
+					$result['status'] = 'recommended';
+					$result['label']  = __( 'You should remove inactive themes' );
+				}
+				$result['description'] .= '<p>' . __( 'No theme is active. Consider removing themes you do not plan to use.' ) . '</p>';
+			} elseif ( $active_theme->parent() ) {
 				// Recommend removing inactive themes, except a default theme, your current one, and the parent theme.
 				$result['status'] = 'recommended';
 
@@ -787,7 +794,7 @@ class WP_Site_Health {
 		}
 
 		// If no default Twenty* theme exists.
-		if ( ! $has_default_theme ) {
+		if ( ! $headless && ! $has_default_theme ) {
 			$result['status'] = 'recommended';
 
 			$result['label'] = __( 'Have a default theme available' );

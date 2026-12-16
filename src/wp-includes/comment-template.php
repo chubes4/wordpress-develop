@@ -1634,7 +1634,7 @@ function comments_template( $file = '/comments.php', $separate_comments = false 
 		define( 'COMMENTS_TEMPLATE', true );
 	}
 
-	$theme_template = trailingslashit( $wp_stylesheet_path ) . $file;
+	$theme_template = $wp_stylesheet_path ? trailingslashit( $wp_stylesheet_path ) . $file : '';
 
 	/**
 	 * Filters the path to the theme template file used for the comments template.
@@ -1647,7 +1647,7 @@ function comments_template( $file = '/comments.php', $separate_comments = false 
 
 	if ( file_exists( $include ) ) {
 		require $include;
-	} elseif ( file_exists( trailingslashit( $wp_template_path ) . $file ) ) {
+	} elseif ( $wp_template_path && file_exists( trailingslashit( $wp_template_path ) . $file ) ) {
 		require trailingslashit( $wp_template_path ) . $file;
 	} else { // Backward compat code will be removed in a future release.
 		require ABSPATH . WPINC . '/theme-compat/comments.php';

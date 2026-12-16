@@ -334,7 +334,7 @@ class WP_Theme_JSON_Resolver {
 			}
 		}
 
-		if ( ! $options['with_supports'] ) {
+		if ( ! $options['with_supports'] || '' === get_stylesheet() ) {
 			return static::$theme;
 		}
 
@@ -497,7 +497,11 @@ class WP_Theme_JSON_Resolver {
 		$user_cpt         = array();
 		$post_type_filter = 'wp_global_styles';
 		$stylesheet       = $theme->get_stylesheet();
-		$args             = array(
+		if ( '' === $stylesheet ) {
+			return $user_cpt;
+		}
+
+		$args = array(
 			'posts_per_page'         => 1,
 			'orderby'                => 'date',
 			'order'                  => 'desc',
@@ -746,7 +750,11 @@ class WP_Theme_JSON_Resolver {
 	 * @return string The whole file path or empty if the file doesn't exist.
 	 */
 	protected static function get_file_path_from_theme( $file_name, $template = false ) {
-		$path      = $template ? get_template_directory() : get_stylesheet_directory();
+		$path = $template ? get_template_directory() : get_stylesheet_directory();
+		if ( ! $path ) {
+			return '';
+		}
+
 		$candidate = $path . '/' . $file_name;
 
 		return is_readable( $candidate ) ? $candidate : '';
@@ -828,13 +836,13 @@ class WP_Theme_JSON_Resolver {
 	public static function get_style_variations( $scope = 'theme' ) {
 		$variation_files    = array();
 		$variations         = array();
-		$base_directory     = get_stylesheet_directory() . '/styles';
-		$template_directory = get_template_directory() . '/styles';
-		if ( is_dir( $base_directory ) ) {
-			$variation_files = self::recursively_iterate_json( $base_directory );
+		$base_directory     = get_stylesheet_directory();
+		$template_directory = get_template_directory();
+		if ( $base_directory && is_dir( $base_directory . '/styles' ) ) {
+			$variation_files = self::recursively_iterate_json( $base_directory . '/styles' );
 		}
-		if ( is_dir( $template_directory ) && $template_directory !== $base_directory ) {
-			$variation_files_parent = self::recursively_iterate_json( $template_directory );
+		if ( $template_directory && $template_directory !== $base_directory && is_dir( $template_directory . '/styles' ) ) {
+			$variation_files_parent = self::recursively_iterate_json( $template_directory . '/styles' );
 			// If the child and parent variation file basename are the same, only include the child theme's.
 			foreach ( $variation_files_parent as $parent_path => $parent ) {
 				foreach ( $variation_files as $child_path => $child ) {

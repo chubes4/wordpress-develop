@@ -1109,7 +1109,11 @@ function wp_get_active_and_valid_themes() {
 		return $themes;
 	}
 
-	if ( is_child_theme() ) {
+	if ( ! $wp_template_path ) {
+		return $themes;
+	}
+
+	if ( $wp_stylesheet_path && is_child_theme() ) {
 		$themes[] = $wp_stylesheet_path;
 	}
 
@@ -1807,6 +1811,21 @@ function wp_doing_ajax() {
  * @return bool True if themes should be used, false otherwise.
  */
 function wp_using_themes() {
+	$using_themes = defined( 'WP_USE_THEMES' ) && WP_USE_THEMES;
+	if ( $using_themes ) {
+		/**
+		 * Filters whether a frontend is available for this request.
+		 *
+		 * Plugins can return true to supply a frontend through {@see 'template_include'}
+		 * when no theme is active.
+		 *
+		 * @since 7.3.0
+		 *
+		 * @param bool $has_frontend Whether a frontend is available. Defaults to whether a theme is active.
+		 */
+		$using_themes = (bool) apply_filters( 'wp_has_frontend', wp_has_active_theme() );
+	}
+
 	/**
 	 * Filters whether the current request should use themes.
 	 *
@@ -1814,7 +1833,7 @@ function wp_using_themes() {
 	 *
 	 * @param bool $wp_using_themes Whether the current request should use themes.
 	 */
-	return apply_filters( 'wp_using_themes', defined( 'WP_USE_THEMES' ) && WP_USE_THEMES );
+	return apply_filters( 'wp_using_themes', $using_themes );
 }
 
 /**
