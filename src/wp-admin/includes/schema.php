@@ -370,18 +370,17 @@ function populate_options( array $options = array() ) {
 	 */
 	do_action( 'populate_options' );
 
-	// If WP_DEFAULT_THEME doesn't exist, fall back to the latest core default theme.
-	$stylesheet = WP_DEFAULT_THEME;
-	$template   = WP_DEFAULT_THEME;
-	$theme      = wp_get_theme( WP_DEFAULT_THEME );
-	if ( ! $theme->exists() ) {
-		$theme = WP_Theme::get_core_default_theme();
-	}
+	$stylesheet = '';
+	$template   = '';
+	if ( ! WP_HEADLESS_BY_DEFAULT || is_multisite() || ! empty( $wp_current_db_version ) ) {
+		// Keep the previous default for multisite and upgrades that populate missing options.
+		$theme = wp_get_theme( WP_DEFAULT_THEME );
+		if ( ! $theme->exists() ) {
+			$theme = WP_Theme::get_core_default_theme();
+		}
 
-	// If we can't find a core default theme, WP_DEFAULT_THEME is the best we can do.
-	if ( $theme ) {
-		$stylesheet = $theme->get_stylesheet();
-		$template   = $theme->get_template();
+		$stylesheet = $theme ? $theme->get_stylesheet() : WP_DEFAULT_THEME;
+		$template   = $theme ? $theme->get_template() : WP_DEFAULT_THEME;
 	}
 
 	$timezone_string = '';

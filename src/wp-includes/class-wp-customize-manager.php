@@ -1680,13 +1680,14 @@ final class WP_Customize_Manager {
 				continue;
 			}
 
-			$file_path = null;
+			$stylesheet_directory = get_stylesheet_directory();
+			$template_directory   = get_template_directory();
 			if ( file_exists( $attachment['file'] ) ) {
 				$file_path = $attachment['file']; // Could be absolute path to file in plugin.
-			} elseif ( is_child_theme() && file_exists( get_stylesheet_directory() . '/' . $attachment['file'] ) ) {
-				$file_path = get_stylesheet_directory() . '/' . $attachment['file'];
-			} elseif ( file_exists( get_template_directory() . '/' . $attachment['file'] ) ) {
-				$file_path = get_template_directory() . '/' . $attachment['file'];
+			} elseif ( is_child_theme() && $stylesheet_directory && file_exists( $stylesheet_directory . '/' . $attachment['file'] ) ) {
+				$file_path = $stylesheet_directory . '/' . $attachment['file'];
+			} elseif ( $template_directory && file_exists( $template_directory . '/' . $attachment['file'] ) ) {
+				$file_path = $template_directory . '/' . $attachment['file'];
 			} else {
 				continue;
 			}
@@ -5736,6 +5737,11 @@ final class WP_Customize_Manager {
 		$section_description .= '<p class="section-description-buttons">';
 		$section_description .= '<button type="button" class="button-link section-description-close">' . __( 'Close' ) . '</button>';
 		$section_description .= '</p>';
+
+		// Additional CSS is stored per theme, so there is nothing to edit without one.
+		if ( '' === get_stylesheet() ) {
+			return;
+		}
 
 		$this->add_section(
 			'custom_css',

@@ -659,11 +659,13 @@ function wp_prepare_themes_for_js( $themes = null ) {
 	}
 
 	// Make sure the active theme is listed first.
-	$prepared_themes[ $current_theme ] = array();
+	if ( '' !== $current_theme ) {
+		$prepared_themes[ $current_theme ] = array();
+	}
 
 	if ( null === $themes ) {
 		$themes = wp_get_themes( array( 'allowed' => true ) );
-		if ( ! isset( $themes[ $current_theme ] ) ) {
+		if ( '' !== $current_theme && ! isset( $themes[ $current_theme ] ) ) {
 			$themes[ $current_theme ] = wp_get_theme();
 		}
 	}

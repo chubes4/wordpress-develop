@@ -743,7 +743,7 @@ function _wp_is_template_path_allowed( $path ) {
 		$directories[] = dirname( $wp_template_path );
 	}
 
-	foreach ( $directories as $directory ) {
+	foreach ( array_filter( $directories ) as $directory ) {
 		$real_directory = realpath( $directory );
 
 		if ( false === $real_directory ) {
@@ -795,9 +795,9 @@ function locate_template( $template_names, $load = false, $load_once = true, $ar
 		if ( ! $template_name ) {
 			continue;
 		}
-		if ( file_exists( $wp_stylesheet_path . '/' . $template_name ) ) {
+		if ( $wp_stylesheet_path && file_exists( $wp_stylesheet_path . '/' . $template_name ) ) {
 			$candidate = $wp_stylesheet_path . '/' . $template_name;
-		} elseif ( $is_child_theme && file_exists( $wp_template_path . '/' . $template_name ) ) {
+		} elseif ( $is_child_theme && $wp_template_path && file_exists( $wp_template_path . '/' . $template_name ) ) {
 			$candidate = $wp_template_path . '/' . $template_name;
 		} elseif ( file_exists( ABSPATH . WPINC . '/theme-compat/' . $template_name ) ) {
 			$candidate = ABSPATH . WPINC . '/theme-compat/' . $template_name;
@@ -816,6 +816,58 @@ function locate_template( $template_names, $load = false, $load_once = true, $ar
 	}
 
 	return $located;
+}
+
+/**
+ * Sends the fallback response for a public request without a frontend.
+ *
+ * @since 7.3.0
+ * @access private
+ *
+ * @param bool $send_body Whether to send the response body.
+ */
+function wp_render_headless_response( $send_body ) {
+	$site_name = esc_html( get_bloginfo( 'name' ) );
+	$body      = '<!doctype html><html><head><meta charset="' . esc_attr( get_bloginfo( 'charset' ) ) . '">'
+		. '<title>' . $site_name . '</title></head><body><h1>' . $site_name . '</h1>'
+		. '<p>' . esc_html__( 'This site has no frontend.' ) . '</p>'
+		. '<p><a href="' . esc_url( rest_url() ) . '">' . esc_html__( 'REST API' ) . '</a></p>';
+
+	if ( current_user_can( 'switch_themes' ) ) {
+		$body .= '<p><a href="' . esc_url( admin_url( 'themes.php' ) ) . '">' . esc_html__( 'Manage themes' ) . '</a></p>';
+	}
+
+	/**
+	 * Filters the fallback response sent when no frontend is available.
+	 *
+	 * @since 7.3.0
+	 *
+	 * @param array $response {
+	 *     The headless response. REST discovery is sent separately by core.
+	 *
+	 *     @type int      $status  HTTP status code.
+	 *     @type string[] $headers HTTP header lines.
+	 *     @type string   $body    Response body, sent as-is.
+	 * }
+	 */
+	$response = apply_filters(
+		'wp_headless_response',
+		array(
+			'status'  => is_front_page() && ! is_paged() ? 200 : 404,
+			'headers' => array( 'X-Robots-Tag: noindex' ),
+			'body'    => $body . '</body></html>',
+		)
+	);
+
+	status_header( $response['status'] );
+	if ( ! headers_sent() ) {
+		foreach ( $response['headers'] as $header ) {
+			header( $header );
+		}
+	}
+	if ( $send_body ) {
+		echo $response['body']; // phpcs:ignore WordPress.Security.EscapeOutput.OutputNotEscaped -- Default markup is escaped above; plugins can replace the entire body.
+	}
 }
 
 /**

@@ -4,7 +4,11 @@
  *
  * @package WordPress
  */
-if ( wp_using_themes() ) {
+
+// Only a public bootstrap (such as index.php) should serve the headless frontend.
+$headless = defined( 'WP_USE_THEMES' ) && WP_USE_THEMES && ! wp_has_active_theme();
+
+if ( $headless || wp_using_themes() ) {
 	/**
 	 * Fires before determining which template to load.
 	 *
@@ -33,7 +37,10 @@ if ( wp_using_themes() ) {
  *
  * @param bool $exit Whether to exit without generating any content for 'HEAD' requests. Default true.
  */
-if ( 'HEAD' === $_SERVER['REQUEST_METHOD'] && apply_filters( 'exit_on_http_head', true ) ) {
+$exit_on_head  = 'HEAD' === $_SERVER['REQUEST_METHOD'] && apply_filters( 'exit_on_http_head', true );
+$use_templates = wp_using_themes() || ( $headless && is_embed() );
+
+if ( $exit_on_head && ( ! $headless || $use_templates || is_robots() || is_favicon() || is_feed() || is_trackback() ) ) {
 	exit;
 }
 
@@ -62,7 +69,7 @@ if ( is_robots() ) {
 	return;
 }
 
-if ( wp_using_themes() ) {
+if ( $use_templates ) {
 
 	$tag_templates = array(
 		'is_embed'             => 'get_embed_template',
@@ -130,11 +137,15 @@ if ( wp_using_themes() ) {
 		do_action( 'wp_before_include_template', $template );
 
 		include $template;
-	} elseif ( current_user_can( 'switch_themes' ) ) {
+		return;
+	} elseif ( ! $headless && current_user_can( 'switch_themes' ) ) {
 		$theme = wp_get_theme();
 		if ( $theme->errors() ) {
 			wp_die( $theme->errors() );
 		}
 	}
-	return;
+}
+
+if ( $headless ) {
+	wp_render_headless_response( ! $exit_on_head );
 }

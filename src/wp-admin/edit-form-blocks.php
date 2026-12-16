@@ -71,18 +71,7 @@ $preload_paths = array(
 	sprintf( '%s/autosaves?context=edit', $rest_path ),
 	'/wp/v2/settings',
 	array( '/wp/v2/settings', 'OPTIONS' ),
-	'/wp/v2/global-styles/themes/' . $active_theme . '?context=view',
-	'/wp/v2/global-styles/themes/' . $active_theme . '/variations?context=view',
 	'/wp/v2/themes?context=edit&status=active',
-	array( '/wp/v2/global-styles/' . WP_Theme_JSON_Resolver::get_user_global_styles_post_id(), 'OPTIONS' ),
-	/*
-	 * Preload the global styles path with the correct context based on user caps.
-	 * NOTE: There is an equivalent conditional check in the client-side code to fetch
-	 * the global styles entity using the appropriate context value.
-	 * See the call to `canUser()`, under `useGlobalStylesUserConfig()` in `packages/edit-site/src/components/use-global-styles-user-config/index.js`.
-	 * Please ensure that the equivalent check is kept in sync with this preload path.
-	 */
-	'/wp/v2/global-styles/' . WP_Theme_JSON_Resolver::get_user_global_styles_post_id() . '?context=' . $global_styles_endpoint_context,
 	// Used by getBlockPatternCategories in useBlockEditorSettings.
 	'/wp/v2/block-patterns/categories',
 	/**
@@ -128,6 +117,16 @@ $preload_paths = array(
 	 */
 	'/wp/v2/view-config?kind=postType&name=' . $post_type . '&_fields=form',
 );
+
+if ( '' !== $active_theme ) {
+	$preload_paths[] = '/wp/v2/global-styles/themes/' . $active_theme . '?context=view';
+	$preload_paths[] = '/wp/v2/global-styles/themes/' . $active_theme . '/variations?context=view';
+
+	// Match the context used by the client's useGlobalStylesUserConfig().
+	$global_styles_id = WP_Theme_JSON_Resolver::get_user_global_styles_post_id();
+	$preload_paths[]  = array( '/wp/v2/global-styles/' . $global_styles_id, 'OPTIONS' );
+	$preload_paths[]  = '/wp/v2/global-styles/' . $global_styles_id . '?context=' . $global_styles_endpoint_context;
+}
 
 block_editor_rest_api_preload( $preload_paths, $block_editor_context );
 

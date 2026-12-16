@@ -425,8 +425,17 @@ function wp_templating_constants() {
 	define( 'STYLESHEETPATH', get_stylesheet_directory() );
 
 	/**
+	 * Whether fresh single-site installations start without an active theme.
+	 *
+	 * @since 7.3.0
+	 */
+	if ( ! defined( 'WP_HEADLESS_BY_DEFAULT' ) ) {
+		define( 'WP_HEADLESS_BY_DEFAULT', true );
+	}
+
+	/**
 	 * Slug of the default theme for this installation.
-	 * Used as the default theme when installing new sites.
+	 * Used as the default on new sites that do not start headless.
 	 * It will be used as the fallback if the active theme doesn't exist.
 	 *
 	 * @since 3.0.0

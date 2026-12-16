@@ -134,6 +134,23 @@ function wp_get_theme( $stylesheet = '', $theme_root = '' ) {
 }
 
 /**
+ * Determines whether there is an active, installed theme.
+ *
+ * @since 7.3.0
+ *
+ * @return bool Whether the site has an active theme.
+ */
+function wp_has_active_theme(): bool {
+	$template = get_template();
+	if ( '' === (string) $template ) {
+		return false;
+	}
+
+	$theme = wp_get_theme();
+	return $theme->exists() && ( $template === $theme->get_stylesheet() || wp_get_theme( $template )->exists() );
+}
+
+/**
  * Clears the cache held by get_theme_roots() and WP_Theme.
  *
  * @since 3.5.0
@@ -196,10 +213,14 @@ function get_stylesheet() {
  * @since 6.4.0 Memoizes filter execution so that it only runs once for the current theme.
  * @since 6.4.2 Memoization removed.
  *
- * @return string Path to active theme's stylesheet directory.
+ * @return string Path to active theme's stylesheet directory, or an empty string if unset.
  */
 function get_stylesheet_directory() {
-	$stylesheet     = get_stylesheet();
+	$stylesheet = get_stylesheet();
+	if ( '' === (string) $stylesheet ) {
+		return '';
+	}
+
 	$theme_root     = get_theme_root( $stylesheet );
 	$stylesheet_dir = "$theme_root/$stylesheet";
 
@@ -223,7 +244,11 @@ function get_stylesheet_directory() {
  * @return string URI to active theme's stylesheet directory.
  */
 function get_stylesheet_directory_uri() {
-	$stylesheet         = str_replace( '%2F', '/', rawurlencode( get_stylesheet() ) );
+	$stylesheet = str_replace( '%2F', '/', rawurlencode( get_stylesheet() ) );
+	if ( '' === $stylesheet ) {
+		return '';
+	}
+
 	$theme_root_uri     = get_theme_root_uri( $stylesheet );
 	$stylesheet_dir_uri = "$theme_root_uri/$stylesheet";
 
@@ -251,7 +276,7 @@ function get_stylesheet_directory_uri() {
  */
 function get_stylesheet_uri() {
 	$stylesheet_dir_uri = get_stylesheet_directory_uri();
-	$stylesheet_uri     = $stylesheet_dir_uri . '/style.css';
+	$stylesheet_uri     = '' !== $stylesheet_dir_uri ? $stylesheet_dir_uri . '/style.css' : '';
 	/**
 	 * Filters the URI of the active theme stylesheet.
 	 *
@@ -289,9 +314,9 @@ function get_locale_stylesheet_uri() {
 	$stylesheet_dir_uri = get_stylesheet_directory_uri();
 	$dir                = get_stylesheet_directory();
 	$locale             = get_locale();
-	if ( file_exists( "$dir/$locale.css" ) ) {
+	if ( $dir && file_exists( "$dir/$locale.css" ) ) {
 		$stylesheet_uri = "$stylesheet_dir_uri/$locale.css";
-	} elseif ( ! empty( $wp_locale->text_direction ) && file_exists( "$dir/{$wp_locale->text_direction}.css" ) ) {
+	} elseif ( $dir && ! empty( $wp_locale->text_direction ) && file_exists( "$dir/{$wp_locale->text_direction}.css" ) ) {
 		$stylesheet_uri = "$stylesheet_dir_uri/{$wp_locale->text_direction}.css";
 	} else {
 		$stylesheet_uri = '';
@@ -332,10 +357,14 @@ function get_template() {
  * @since 6.4.0 Memoizes filter execution so that it only runs once for the current theme.
  * @since 6.4.1 Memoization removed.
  *
- * @return string Path to active theme's template directory.
+ * @return string Path to active theme's template directory, or an empty string if unset.
  */
 function get_template_directory() {
-	$template     = get_template();
+	$template = get_template();
+	if ( '' === (string) $template ) {
+		return '';
+	}
+
 	$theme_root   = get_theme_root( $template );
 	$template_dir = "$theme_root/$template";
 
@@ -359,7 +388,11 @@ function get_template_directory() {
  * @return string URI to active theme's template directory.
  */
 function get_template_directory_uri() {
-	$template         = str_replace( '%2F', '/', rawurlencode( get_template() ) );
+	$template = str_replace( '%2F', '/', rawurlencode( get_template() ) );
+	if ( '' === $template ) {
+		return '';
+	}
+
 	$theme_root_uri   = get_theme_root_uri( $template );
 	$template_dir_uri = "$theme_root_uri/$template";
 
@@ -752,14 +785,16 @@ function locale_stylesheet() {
  * @global array                $sidebars_widgets
  * @global array                $wp_registered_sidebars
  *
- * @param string $stylesheet Stylesheet name.
+ * @param string $stylesheet Stylesheet name, or an empty string to deactivate the current theme.
  */
 function switch_theme( $stylesheet ) {
 	global $wp_theme_directories, $wp_customize, $sidebars_widgets, $wp_registered_sidebars;
 
-	$requirements = validate_theme_requirements( $stylesheet );
-	if ( is_wp_error( $requirements ) ) {
-		wp_die( $requirements );
+	if ( '' !== $stylesheet || func_num_args() > 1 ) {
+		$requirements = validate_theme_requirements( $stylesheet );
+		if ( is_wp_error( $requirements ) ) {
+			wp_die( $requirements );
+		}
 	}
 
 	$_sidebars_widgets = null;
@@ -772,7 +807,7 @@ function switch_theme( $stylesheet ) {
 		$_sidebars_widgets = $sidebars_widgets;
 	}
 
-	if ( is_array( $_sidebars_widgets ) ) {
+	if ( get_option( 'stylesheet' ) && is_array( $_sidebars_widgets ) ) {
 		set_theme_mod(
 			'sidebars_widgets',
 			array(
@@ -790,7 +825,7 @@ function switch_theme( $stylesheet ) {
 	}
 
 	$old_theme = wp_get_theme();
-	$new_theme = wp_get_theme( $stylesheet );
+	$new_theme = '' === $stylesheet ? new WP_Theme( '', get_theme_root() ) : wp_get_theme( $stylesheet );
 	$template  = $new_theme->get_template();
 
 	if ( wp_is_recovery_mode() ) {
@@ -802,7 +837,7 @@ function switch_theme( $stylesheet ) {
 	update_option( 'template', $template );
 	update_option( 'stylesheet', $stylesheet );
 
-	if ( count( $wp_theme_directories ) > 1 ) {
+	if ( '' !== $stylesheet && count( $wp_theme_directories ) > 1 ) {
 		update_option( 'template_root', get_raw_theme_root( $template, true ) );
 		update_option( 'stylesheet_root', get_raw_theme_root( $stylesheet, true ) );
 	} else {
@@ -810,12 +845,12 @@ function switch_theme( $stylesheet ) {
 		delete_option( 'stylesheet_root' );
 	}
 
-	$new_name = $new_theme->get( 'Name' );
+	$new_name = '' === $stylesheet ? '' : $new_theme->get( 'Name' );
 
 	update_option( 'current_theme', $new_name );
 
 	// Migrate from the old mods_{name} option to theme_mods_{slug}.
-	if ( is_admin() && false === get_option( 'theme_mods_' . $stylesheet ) ) {
+	if ( '' !== $stylesheet && is_admin() && false === get_option( 'theme_mods_' . $stylesheet ) ) {
 		$default_theme_mods = (array) get_option( 'mods_' . $new_name );
 		if ( ! empty( $nav_menu_locations ) && empty( $default_theme_mods['nav_menu_locations'] ) ) {
 			$default_theme_mods['nav_menu_locations'] = $nav_menu_locations;
@@ -837,7 +872,18 @@ function switch_theme( $stylesheet ) {
 		set_theme_mod( 'wp_classic_sidebars', $wp_registered_sidebars );
 	}
 
-	update_option( 'theme_switched', $old_theme->get_stylesheet() );
+	if ( '' === $stylesheet ) {
+		// No incoming theme to initialize on the next request.
+		update_option( 'theme_switched', false );
+		delete_option( 'theme_switched_from_headless' );
+	} else {
+		update_option( 'theme_switched', $old_theme->get_stylesheet() );
+		if ( '' === $old_theme->get_stylesheet() ) {
+			update_option( 'theme_switched_from_headless', true );
+		} else {
+			delete_option( 'theme_switched_from_headless' );
+		}
+	}
 
 	/*
 	 * Reset template globals when switching themes outside of a switched blog
@@ -858,6 +904,7 @@ function switch_theme( $stylesheet ) {
 		'theme_mods_' . $stylesheet                  => 'yes',
 		'theme_mods_' . $old_theme->get_stylesheet() => 'no',
 	);
+	unset( $theme_mods_options['theme_mods_'] );
 	wp_set_option_autoload_values( $theme_mods_options );
 
 	/**
@@ -903,17 +950,20 @@ function validate_current_theme() {
 	 *
 	 * @param bool $validate Whether to validate the active theme. Default true.
 	 */
-	if ( wp_installing() || ! apply_filters( 'validate_current_theme', true ) ) {
+	if ( wp_installing() || ( '' === get_option( 'template' ) && '' === get_option( 'stylesheet' ) ) || ! apply_filters( 'validate_current_theme', true ) ) {
 		return true;
 	}
 
-	if (
-		! file_exists( get_template_directory() . '/templates/index.html' )
-		&& ! file_exists( get_template_directory() . '/block-templates/index.html' ) // Deprecated path support since 5.9.0.
-		&& ! file_exists( get_template_directory() . '/index.php' )
+	$template_directory = get_template_directory();
+	if ( ! $template_directory || ! get_stylesheet_directory() ) {
+		// Invalid.
+	} elseif (
+		! file_exists( $template_directory . '/templates/index.html' )
+		&& ! file_exists( $template_directory . '/block-templates/index.html' ) // Deprecated path support since 5.9.0.
+		&& ! file_exists( $template_directory . '/index.php' )
 	) {
 		// Invalid.
-	} elseif ( ! file_exists( get_template_directory() . '/style.css' ) ) {
+	} elseif ( ! file_exists( $template_directory . '/style.css' ) ) {
 		// Invalid.
 	} elseif ( is_child_theme() && ! file_exists( get_stylesheet_directory() . '/style.css' ) ) {
 		// Invalid.
@@ -1025,7 +1075,11 @@ function validate_theme_requirements( $stylesheet ) {
  */
 function get_theme_mods() {
 	$theme_slug = get_option( 'stylesheet' );
-	$mods       = get_option( "theme_mods_$theme_slug" );
+	if ( '' === $theme_slug ) {
+		return array();
+	}
+
+	$mods = get_option( "theme_mods_$theme_slug" );
 
 	if ( false === $mods ) {
 		$theme_name = get_option( 'current_theme' );
@@ -1992,6 +2046,10 @@ function wp_get_custom_css_post( $stylesheet = '' ) {
 		$stylesheet = get_stylesheet();
 	}
 
+	if ( '' === $stylesheet ) {
+		return null;
+	}
+
 	$custom_css_query_vars = array(
 		'post_type'              => 'custom_css',
 		'post_status'            => get_post_stati(),
@@ -2274,14 +2332,14 @@ function get_editor_stylesheets() {
 			$template_dir = get_template_directory();
 
 			foreach ( $editor_styles as $key => $file ) {
-				if ( $file && file_exists( "$template_dir/$file" ) ) {
+				if ( $template_dir && $file && file_exists( "$template_dir/$file" ) ) {
 					$stylesheets[] = "$template_uri/$file";
 				}
 			}
 		}
 
 		foreach ( $editor_styles as $file ) {
-			if ( $file && file_exists( "$style_dir/$file" ) ) {
+			if ( $style_dir && $file && file_exists( "$style_dir/$file" ) ) {
 				$stylesheets[] = "$style_uri/$file";
 			}
 		}
@@ -3502,8 +3560,11 @@ function _delete_attachment_theme_mod( $id ) {
 function check_theme_switched() {
 	$stylesheet = get_option( 'theme_switched' );
 
-	if ( $stylesheet ) {
-		$old_theme = wp_get_theme( $stylesheet );
+	// update_option() stores false as an empty string after a new request, so use
+	// a separate flag for activation from the headless state.
+	$from_headless = get_option( 'theme_switched_from_headless' );
+	if ( $stylesheet || $from_headless ) {
+		$old_theme = $from_headless ? new WP_Theme( '', get_theme_root() ) : wp_get_theme( $stylesheet );
 
 		// Prevent widget & menu mapping from running since Customizer already called it up front.
 		if ( get_option( 'theme_switched_via_customizer' ) ) {
@@ -3536,6 +3597,7 @@ function check_theme_switched() {
 		flush_rewrite_rules();
 
 		update_option( 'theme_switched', false );
+		delete_option( 'theme_switched_from_headless' );
 	}
 }
 

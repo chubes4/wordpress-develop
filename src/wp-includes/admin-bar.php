@@ -563,6 +563,10 @@ function wp_admin_bar_edit_site_menu( $wp_admin_bar ) {
 function wp_admin_bar_customize_menu( $wp_admin_bar ) {
 	global $wp_customize;
 
+	if ( ! wp_has_active_theme() ) {
+		return;
+	}
+
 	// Don't show if a block theme is activated and no plugins use the customizer.
 	if ( wp_is_block_theme() && ! has_action( 'customize_register' ) ) {
 		return;
@@ -1223,7 +1227,7 @@ function wp_admin_bar_appearance_menu( $wp_admin_bar ) {
 		);
 	}
 
-	if ( ! current_user_can( 'edit_theme_options' ) ) {
+	if ( ! wp_has_active_theme() || ! current_user_can( 'edit_theme_options' ) ) {
 		return;
 	}
 

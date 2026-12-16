@@ -203,8 +203,10 @@ class WP_REST_Themes_Controller extends WP_REST_Controller {
 		$status        = $request['status'];
 
 		if ( array( 'active' ) === $status ) {
-			$prepared = $this->prepare_item_for_response( $current_theme, $request );
-			$themes[] = $this->prepare_response_for_collection( $prepared );
+			if ( '' !== $current_theme->get_stylesheet() ) {
+				$prepared = $this->prepare_item_for_response( $current_theme, $request );
+				$themes[] = $this->prepare_response_for_collection( $prepared );
+			}
 		} else {
 			foreach ( wp_get_themes() as $theme ) {
 				$theme_status = ( $this->is_same_theme( $theme, $current_theme ) ) ? 'active' : 'inactive';

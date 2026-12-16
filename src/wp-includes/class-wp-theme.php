@@ -308,6 +308,13 @@ final class WP_Theme implements ArrayAccess {
 		$this->theme_root = $theme_root;
 		$this->stylesheet = $theme_dir;
 
+		if ( '' === $theme_dir ) {
+			$this->cache_hash = md5( $theme_root . '/' );
+			$this->template   = '';
+			$this->errors     = new WP_Error( 'theme_no_active', __( 'No theme is active.' ) );
+			return;
+		}
+
 		// Correct a situation where the theme is 'some-directory/some-theme' but 'some-directory' was passed in as part of the theme root instead.
 		if ( ! in_array( $theme_root, (array) $wp_theme_directories, true )
 			&& in_array( dirname( $theme_root ), (array) $wp_theme_directories, true )
@@ -800,15 +807,15 @@ final class WP_Theme implements ArrayAccess {
 	/**
 	 * Determines whether the theme exists.
 	 *
-	 * A theme with errors exists. A theme with the error of 'theme_not_found',
-	 * meaning that the theme's directory was not found, does not exist.
+	 * A theme with errors exists unless its directory was not found.
+	 * An object representing no active theme does not exist either.
 	 *
 	 * @since 3.4.0
 	 *
 	 * @return bool Whether the theme exists.
 	 */
 	public function exists() {
-		return ! ( $this->errors() && in_array( 'theme_not_found', $this->errors()->get_error_codes(), true ) );
+		return '' !== $this->stylesheet && ! ( $this->errors() && in_array( 'theme_not_found', $this->errors()->get_error_codes(), true ) );
 	}
 
 	/**
@@ -1217,6 +1224,10 @@ final class WP_Theme implements ArrayAccess {
 	 * @return string Absolute path of the stylesheet directory.
 	 */
 	public function get_stylesheet_directory() {
+		if ( '' === $this->stylesheet ) {
+			return '';
+		}
+
 		if ( $this->errors() && in_array( 'theme_root_missing', $this->errors()->get_error_codes(), true ) ) {
 			return '';
 		}
@@ -1235,6 +1246,10 @@ final class WP_Theme implements ArrayAccess {
 	 * @return string Absolute path of the template directory.
 	 */
 	public function get_template_directory() {
+		if ( '' === $this->stylesheet ) {
+			return '';
+		}
+
 		if ( $this->parent() ) {
 			$theme_root = $this->parent()->theme_root;
 		} else {
@@ -1255,6 +1270,10 @@ final class WP_Theme implements ArrayAccess {
 	 * @return string URL to the stylesheet directory.
 	 */
 	public function get_stylesheet_directory_uri() {
+		if ( '' === $this->stylesheet ) {
+			return '';
+		}
+
 		return $this->get_theme_root_uri() . '/' . str_replace( '%2F', '/', rawurlencode( $this->stylesheet ) );
 	}
 
@@ -1269,6 +1288,10 @@ final class WP_Theme implements ArrayAccess {
 	 * @return string URL to the template directory.
 	 */
 	public function get_template_directory_uri() {
+		if ( '' === $this->stylesheet ) {
+			return '';
+		}
+
 		if ( $this->parent() ) {
 			$theme_root_uri = $this->parent()->get_theme_root_uri();
 		} else {
@@ -1334,7 +1357,7 @@ final class WP_Theme implements ArrayAccess {
 		}
 
 		foreach ( array( 'png', 'gif', 'jpg', 'jpeg', 'webp', 'avif' ) as $ext ) {
-			if ( file_exists( $this->get_stylesheet_directory() . "/screenshot.$ext" ) ) {
+			if ( '' !== $this->stylesheet && file_exists( $this->get_stylesheet_directory() . "/screenshot.$ext" ) ) {
 				$this->cache_add( 'screenshot', 'screenshot.' . $ext );
 				if ( 'relative' === $uri ) {
 					return 'screenshot.' . $ext;
@@ -1684,7 +1707,9 @@ final class WP_Theme implements ArrayAccess {
 		$stylesheet_directory = $this->get_stylesheet_directory();
 		$template_directory   = $this->get_template_directory();
 
-		if ( empty( $file ) ) {
+		if ( '' === $this->stylesheet ) {
+			$path = '';
+		} elseif ( empty( $file ) ) {
 			$path = $stylesheet_directory;
 		} elseif ( $stylesheet_directory !== $template_directory && file_exists( $stylesheet_directory . '/' . $file ) ) {
 			$path = $stylesheet_directory . '/' . $file;
@@ -1866,7 +1891,7 @@ final class WP_Theme implements ArrayAccess {
 
 		$stylesheet_directory = $this->get_stylesheet_directory();
 		// If the theme uses deprecated block template folders.
-		if ( file_exists( $stylesheet_directory . '/block-templates' ) || file_exists( $stylesheet_directory . '/block-template-parts' ) ) {
+		if ( $stylesheet_directory && ( file_exists( $stylesheet_directory . '/block-templates' ) || file_exists( $stylesheet_directory . '/block-template-parts' ) ) ) {
 			$this->block_template_folders = array(
 				'wp_template'      => 'block-templates',
 				'wp_template_part' => 'block-template-parts',
@@ -1907,6 +1932,10 @@ final class WP_Theme implements ArrayAccess {
 	 * @return array Block pattern data.
 	 */
 	public function get_block_patterns() {
+		if ( '' === $this->stylesheet ) {
+			return array();
+		}
+
 		$can_use_cached = ! wp_is_development_mode( 'theme' );
 
 		$pattern_data = $this->get_pattern_cache();

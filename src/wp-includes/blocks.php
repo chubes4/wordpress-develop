@@ -113,6 +113,10 @@ function get_block_asset_url( $path ) {
 	static $template_paths_norm = array();
 
 	$template = get_template();
+	if ( ! $template ) {
+		return plugins_url( basename( $path ), $path );
+	}
+
 	if ( ! isset( $template_paths_norm[ $template ] ) ) {
 		$template_paths_norm[ $template ] = wp_normalize_path( realpath( get_template_directory() ) );
 	}

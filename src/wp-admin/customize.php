@@ -20,6 +20,12 @@ if ( ! current_user_can( 'customize' ) ) {
 	);
 }
 
+// Without an active theme, the Customizer is only useful for previewing a theme.
+if ( ! wp_has_active_theme() && $wp_customize->is_theme_active() ) {
+	wp_safe_redirect( admin_url( 'themes.php' ) );
+	exit;
+}
+
 /**
  * @global WP_Scripts           $wp_scripts
  * @global WP_Customize_Manager $wp_customize

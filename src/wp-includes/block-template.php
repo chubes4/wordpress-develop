@@ -77,11 +77,8 @@ function locate_block_template( $template, $type, array $templates ) {
 		 */
 
 		// Locate the index of $template (without the theme directory path) in $templates.
-		$relative_template_path = str_replace(
-			array( get_stylesheet_directory() . '/', get_template_directory() . '/' ),
-			'',
-			$template
-		);
+		$theme_directories       = array_filter( array( get_stylesheet_directory(), get_template_directory() ) );
+		$relative_template_path = str_replace( array_map( 'trailingslashit', $theme_directories ), '', $template );
 		$index                  = array_search( $relative_template_path, $templates, true );
 
 		// If the template hierarchy algorithm has successfully located a PHP template file,
@@ -181,11 +178,13 @@ function resolve_block_template( $template_type, $template_hierarchy, $fallback_
 		}
 	);
 
-	$theme_base_path        = get_stylesheet_directory() . DIRECTORY_SEPARATOR;
+	$stylesheet_directory   = get_stylesheet_directory();
+	$theme_base_path        = $stylesheet_directory . DIRECTORY_SEPARATOR;
 	$parent_theme_base_path = get_template_directory() . DIRECTORY_SEPARATOR;
 
 	// Is the active theme a child theme, and is the PHP fallback template part of it?
 	if (
+		$stylesheet_directory &&
 		str_starts_with( $fallback_template, $theme_base_path ) &&
 		! str_contains( $fallback_template, $parent_theme_base_path )
 	) {
